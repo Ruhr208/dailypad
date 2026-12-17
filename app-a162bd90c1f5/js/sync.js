@@ -298,7 +298,8 @@
     const gc = window.api.googleConfig ? await window.api.googleConfig() : {};
     const a = (gc && gc.android) || App.db.settings.googleAndroidId || '';
     const w = (gc && gc.web) || null;   // v3.3.3 아이폰·아이패드 웹 앱용 클라이언트
-    return 'DPPAIR1:' + JSON.stringify({ k: st.key, s: st.salt, a, ...(w && w.clientId ? { w: w.clientId, ws: w.clientSecret || '' } : {}), e: (App.google && App.google.profile && App.google.profile.email) || '' });
+    const uc = gc && gc.updateCfg;   // v3.3.4 업데이트 폴더 (QR로 연결한 휴대폰·웹 앱도 자동 업데이트)
+    return 'DPPAIR1:' + JSON.stringify({ k: st.key, s: st.salt, a, ...(w && w.clientId ? { w: w.clientId, ws: w.clientSecret || '' } : {}), ...(uc && uc.folderId && uc.apiKey ? { u: { f: uc.folderId, k: uc.apiKey } } : {}), e: (App.google && App.google.profile && App.google.profile.email) || '' });
   };
   S.showPairQR = async () => {
     let text; try { text = await S.pairText(); } catch (e) { App.toast(e.message, 'err'); return; }
@@ -324,6 +325,7 @@
     let o; try { o = S.parsePair(text); } catch (e) { App.toast(e.message, 'err'); return false; }
     const s = App.db.settings;
     if (o.a) { s.googleClientId = o.a; App.save(); }
+    if (o.u && window.api.setUpdateConfig) { try { await window.api.setUpdateConfig(o.u); } catch (e) { /* */ } }
     const me = App.google && App.google.profile && App.google.profile.email;
     if (!App.google || !App.google.loggedIn || (o.e && me && me !== o.e)) {
       if (window.DP_WEB ? !o.w : !s.googleClientId) { App.toast(window.DP_WEB ? 'PC의 연동설정에 웹 앱용 클라이언트가 없습니다. 연동설정 파일에 웹 클라이언트를 넣어 PC에서 다시 불러온 뒤 QR을 찍어 주세요.' : '안드로이드 클라이언트 ID가 없습니다. [직접 연결]에서 입력해 주세요.', 'err'); return false; }

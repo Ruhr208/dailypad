@@ -61,7 +61,7 @@
     if (!r || !r.ok) { if (r && !r.canceled) App.toast(r.error || '업데이트를 준비하지 못했습니다.', 'err'); return; }
     await UP.refreshInfo();
     let m;
-    if (App.isMobile) {
+    if (App.isMobile || window.DP_WEB || (UP.info && UP.info.mobile)) {
       m = App.modal({ title: `v${r.version} 준비 완료`, width: 440, body: h('div', null, h('p', null, '지금 적용하면 앱 화면이 새 버전으로 다시 열립니다. 입력한 데이터는 그대로입니다.')),
         foot: [h('button', { class: 'btn', onclick: () => m.close() }, '나중에'), h('button', { class: 'btn primary', onclick: async () => { m.close(); if (App._dirty) await App._saveNow(); if (App.Sync && App.Sync.cfg().enabled) { try { await App.Sync.run({ reason: 'manual' }); } catch (e) { /* */ } } const a = await api().updateApply({ now: true }); if (!a.ok) App.toast(a.error, 'err'); else if (a.dry) App.toast('미리보기 환경이라 실제로 바꾸지는 않았습니다.', 'info'); } }, '지금 적용')] });
       return;
@@ -96,7 +96,7 @@
   UP.badge = () => h('button', { id: 'updBadge', class: 'upd-badge', style: 'display:none', onclick: () => { const i = UP.info || {}; if (i.staged) finish({ ok: true, version: i.staged.version }); else if (UP.avail) UP.prompt(UP.avail); } });
 
   UP.start = async () => {
-    if (!supported() || window.DP_WEB) return;
+    if (!supported()) return;
     const i = await UP.refreshInfo();
     if (i && i.failed) App.toast('지난 업데이트를 적용하지 못해 이전 버전으로 되돌렸습니다. 업데이트 파일을 준 사람에게 알려 주세요.', 'err');
     if (cfg().auto === false || !(i && i.hasConfig)) return;
@@ -108,7 +108,6 @@
   // 환경설정 › 업데이트
   UP.section = (section, toggle) => {
     const i = UP.info || {}; const c = cfg();
-    if (i.web || window.DP_WEB) return section('업데이트', '아이폰·아이패드 웹 앱은 열 때마다 최신 버전을 자동으로 받습니다. 따로 업데이트할 필요가 없습니다.', h('div', { class: 'sync-info' }, h('div', { class: 'sync-kv' }, h('span', null, '지금 버전'), h('b', null, 'v' + (App.version || i.version || '')))));
     const st = h('div', { class: 'sync-info' },
       h('div', { class: 'sync-kv' }, h('span', null, '지금 버전'), h('b', null, 'v' + (i.version || App.version || ''))),
       h('div', { class: 'sync-kv' }, h('span', null, '상태'), h('b', null, i.staged ? `v${i.staged.version} 적용 대기` : UP.avail ? `새 버전 v${UP.avail.version} 있음` : '최신')),
@@ -119,7 +118,9 @@
       h('div', { class: 'row wrap', style: 'gap:8px;margin-top:10px' },
         i.hasConfig ? h('button', { class: 'btn primary', onclick: (e) => { e.currentTarget.disabled = true; UP.check({ manual: true }).then(() => App.render()); } }, App.ic('refresh', 'sm'), '지금 확인') : null,
         h('button', { class: 'btn', onclick: () => UP.openFile() }, App.ic('upload', 'sm'), '업데이트 파일 직접 열기'),
-        i.staged ? h('button', { class: 'btn', onclick: () => finish({ ok: true, version: i.staged.version }) }, '준비된 업데이트 적용') : null));
+        i.staged ? h('button', { class: 'btn', onclick: () => finish({ ok: true, version: i.staged.version }) }, '준비된 업데이트 적용') : null,
+        i.web && window.api.webReset ? h('button', { class: 'btn', title: '받아 둔 업데이트를 지우고 처음 올린(GitHub) 버전으로 엽니다', onclick: async () => { if (await App.confirm('받아 둔 업데이트를 지우고 기본 버전으로 다시 열까요?\n(입력한 데이터는 그대로입니다)', { ok: '되돌리기' })) window.api.webReset(); } }, '기본 버전으로 되돌리기') : null),
+      i.web && !i.hasConfig ? h('div', { class: 'muted small', style: 'margin-top:8px' }, 'PC 화면의 [휴대폰 연결 (QR)]을 다시 찍으면 업데이트 폴더 정보가 들어와 자동으로 확인합니다.') : null);
     return sec;
   };
 })();
