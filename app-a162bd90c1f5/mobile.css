@@ -1,0 +1,122 @@
+/* Daily Pad v3.0.0 — 모바일·폴더블 화면 대응
+   body.vw-phone  : ≤ 760px (일반 휴대폰, 플립 펼침, 폴드 접힘)
+   body.vw-tablet : 761~1180px (폴드 펼침, 태블릿, 좁은 PC 창)
+   body.is-mobile : 모바일 앱(안드로이드)에서 실행 중 */
+
+#mtop, #drawer-back { display: none; }
+
+/* ───── 공통(휴대폰·태블릿): 터치하기 좋게 ───── */
+body.is-mobile { -webkit-tap-highlight-color: transparent; overscroll-behavior: none; }
+body.is-mobile .btn, body.is-mobile .icon-btn { min-height: 38px; }
+body.is-mobile input, body.is-mobile select, body.is-mobile textarea { font-size: 16px; }   /* 입력 시 화면 자동 확대 방지 */
+body.is-mobile #app { padding-top: env(safe-area-inset-top); }
+
+/* ───── 태블릿 · 폴드 펼침: 아이콘 메뉴 막대 ───── */
+body.vw-tablet #sidebar { width: 68px; padding: 14px 8px; }
+body.vw-tablet #sidebar .brand > div:last-child, body.vw-tablet #sidebar .nav-item span, body.vw-tablet #sidebar .nav-label, body.vw-tablet .side-uid, body.vw-tablet .side-ver, body.vw-tablet .sync-badge .sb-tx { display: none; }
+body.vw-tablet #sidebar .nav-item { justify-content: center; padding: 10px 0; }
+body.vw-tablet #sidebar .brand { justify-content: center; }
+body.vw-tablet .side-user { flex-direction: column; gap: 8px; align-items: center; }
+body.vw-tablet .sync-badge { justify-content: center; padding: 8px 0; }
+body.vw-tablet.drawer-open #sidebar { width: 248px; position: fixed; top: 0; bottom: 0; left: 0; box-shadow: var(--shadow-lg); }
+body.vw-tablet.drawer-open #sidebar .brand > div:last-child, body.vw-tablet.drawer-open #sidebar .nav-item span, body.vw-tablet.drawer-open #sidebar .nav-label, body.vw-tablet.drawer-open .side-uid, body.vw-tablet.drawer-open .side-ver, body.vw-tablet.drawer-open .sync-badge .sb-tx { display: revert; }
+body.vw-tablet.drawer-open #sidebar .nav-item { justify-content: flex-start; padding: revert; }
+body.vw-tablet #page { padding: 22px 22px 60px; }
+body.vw-tablet .peek { left: 68px; width: min(760px, calc(100vw - 68px)); }
+body.vw-tablet .peek.right { left: auto; }
+body.vw-tablet .peek.full, body.vw-tablet .peek.right.full { width: calc(100vw - 68px); }
+body.vw-tablet .ds-tiles { grid-template-columns: repeat(2, 1fr); }
+
+/* ───── 휴대폰: 서랍 메뉴 + 위쪽 막대 ───── */
+body.vw-phone #app { display: block; height: 100vh; height: 100dvh; }
+body.vw-phone #main { height: 100%; overflow: auto; -webkit-overflow-scrolling: touch; }
+body.vw-phone #sidebar { position: fixed; top: 0; bottom: 0; left: 0; width: min(84vw, 300px); z-index: 900; transform: translateX(-102%); transition: transform .22s cubic-bezier(.2,.8,.2,1); padding-top: calc(18px + env(safe-area-inset-top)); padding-bottom: calc(14px + env(safe-area-inset-bottom)); overflow-y: auto; }
+body.vw-phone.drawer-open #sidebar { transform: none; box-shadow: 0 0 40px rgba(0,0,0,.35); }
+body.vw-phone #drawer-back { display: block; position: fixed; inset: 0; z-index: 899; background: rgba(8,12,20,.42); opacity: 0; pointer-events: none; transition: opacity .2s; }
+body.vw-phone.drawer-open #drawer-back { opacity: 1; pointer-events: auto; }
+body.vw-phone #sidebar .nav-item { padding-top: 11px; padding-bottom: 11px; }
+body.vw-phone #mtop { display: flex; align-items: center; gap: 6px; position: sticky; top: 0; z-index: 400; height: 54px; padding: 0 8px; padding-top: env(safe-area-inset-top); box-sizing: content-box; background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border-bottom: 1px solid var(--border); }
+body.vw-phone #mtop button { width: 42px; height: 42px; border: none; background: transparent; color: var(--text); border-radius: 10px; display: flex; align-items: center; justify-content: center; }
+body.vw-phone #mtop button:active { background: var(--surface-3); }
+body.vw-phone #mtop .mt-title { flex: 1; min-width: 0; font-weight: 750; font-size: 16.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+body.vw-phone #page { padding: 14px 12px calc(70px + env(safe-area-inset-bottom)); }
+
+/* 페이지 머리: 제목은 위 막대에 있으므로 작게, 버튼은 줄바꿈 */
+body.vw-phone .page-head { flex-wrap: wrap !important; gap: 10px; margin-bottom: 14px; align-items: stretch; }
+body.vw-phone .page-head > div:first-child { flex: 1 1 100%; }
+body.vw-phone .page-head > .row { flex: 1 1 100% !important; flex-wrap: wrap; gap: 6px; }
+body.vw-phone .page-title { font-size: 21px; }
+body.vw-phone .page-sub { font-size: 12.5px; }
+body.vw-phone .dash-sub, body.vw-phone .dash-sub .row { flex-wrap: wrap; }
+
+/* 격자 → 한 줄 */
+body.vw-phone .grid { grid-template-columns: 1fr !important; }
+body.vw-phone .lay-grid { column-gap: 0; }
+body.vw-phone .ds-tiles { grid-template-columns: repeat(2, 1fr) !important; gap: 10px; }
+body.vw-phone .ds-cards { grid-template-columns: 1fr !important; }
+body.vw-phone .card { padding: 14px; border-radius: 14px; }
+body.vw-phone .ann-grid { grid-template-columns: 1fr !important; }
+body.vw-phone .help { grid-template-columns: 1fr !important; }
+
+/* 표: 가로로 밀어서 보기 */
+body.vw-phone table { font-size: 13px; }
+body.vw-phone .tbl-wrap, body.vw-phone .table-wrap, body.vw-phone .ttable-wrap, body.vw-phone .bud-wrap, body.vw-phone .scroll-x { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+body.vw-phone #page > table, body.vw-phone .card > table { display: block; overflow-x: auto; }
+
+/* 팝업 → 아래에서 올라오는 전체 폭 시트 */
+body.vw-phone .modal-back { align-items: flex-end; }
+body.vw-phone .modal { width: 100vw !important; max-width: 100vw; max-height: calc(100dvh - 24px - env(safe-area-inset-top)); border-radius: 18px 18px 0 0; padding-bottom: env(safe-area-inset-bottom); animation: sheetUp .2s ease-out; }
+body.vw-phone .modal-head { padding: 16px 16px 4px; font-size: 17px; }
+body.vw-phone .modal-body { padding: 12px 16px; }
+body.vw-phone .modal-foot { padding: 10px 16px 16px; flex-wrap: wrap; }
+body.vw-phone .modal-foot .btn { flex: 1 1 auto; }
+@keyframes sheetUp { from { transform: translateY(40px); opacity: .6; } to { transform: none; opacity: 1; } }
+
+/* 옆 패널(업무 상세 등) → 전체 화면 */
+body.vw-phone .peek, body.vw-phone .peek.right, body.vw-phone .peek.full { left: 0 !important; right: 0; width: 100vw !important; z-index: 950; padding-top: env(safe-area-inset-top); }
+body.vw-phone .peek-body { padding: 16px 14px 60px !important; }
+body.vw-phone .peek-title { font-size: 22px; }
+
+/* 메뉴·말풍선 */
+body.vw-phone .pop { max-width: calc(100vw - 16px); }
+body.vw-phone .pop-item { padding-top: 10px; padding-bottom: 10px; }
+
+/* 캘린더 */
+body.vw-phone .cal-grid, body.vw-phone .month-grid { font-size: 11px; }
+body.vw-phone .cal-ev, body.vw-phone .ev-chip { font-size: 10.5px; padding: 1px 3px; }
+
+/* 환경설정 */
+body.vw-phone .opt-row { flex-wrap: wrap; gap: 8px; }
+body.vw-phone .bg-pick, body.vw-phone .gr-edit { flex-direction: column; }
+body.vw-phone .bg-pick-prev, body.vw-phone .gr-side { width: 100%; position: static; }
+body.vw-phone .bg-gallery { grid-template-columns: repeat(2, 1fr); }
+body.vw-phone .sync-info { grid-template-columns: 1fr 1fr; }
+
+/* 예산집행현황 A4: 화면 폭에 맞춰 축소(기존 fit) + 손가락으로 확대 가능 */
+body.vw-phone .a4wrap { touch-action: pan-x pan-y pinch-zoom; }
+
+/* 휴대폰에서 의미 없는 PC 전용 요소 */
+body.vw-phone .lay-rz, body.vw-phone .col-grip { display: none; }
+body.is-mobile .pc-only { display: none !important; }
+
+/* 제목은 위 막대에 있으므로 숨김 (날짜·시계 같은 머리 위젯은 유지) */
+body.vw-phone .page-head .page-title, body.vw-phone .page-head .page-sub { display: none; }
+body.vw-phone .page-head > div:first-child:empty { display: none; }
+/* 탭: 줄바꿈 없이 옆으로 밀기 */
+body.vw-phone .tabs { overflow-x: auto; flex-wrap: nowrap; scrollbar-width: none; }
+body.vw-phone .tabs::-webkit-scrollbar { display: none; }
+body.vw-phone .tab { white-space: nowrap; flex: none; }
+/* 대시보드 브리핑 4칸 → 1칸 */
+body.vw-phone .bf-grid { grid-template-columns: 1fr !important; }
+body.vw-tablet .bf-grid { grid-template-columns: repeat(2, 1fr) !important; }
+/* 메모장: 목록 위, 편집 아래 */
+body.vw-phone .memo-layout { grid-template-columns: 1fr; height: auto; }
+body.vw-phone .memo-list { max-height: 38vh; }
+body.vw-phone .memo-editor { min-height: 55vh; background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 12px; }
+body.vw-tablet .memo-layout { grid-template-columns: 260px 1fr; }
+body.vw-phone #page .row { flex-wrap: wrap; }
+body.vw-phone .theme-cur, body.vw-phone .theme-box { flex-wrap: wrap; }
+body.vw-tablet #sidebar .brand { cursor: pointer; }
+body.vw-tablet #drawer-back { display: block; position: fixed; inset: 0; z-index: 590; background: rgba(8,12,20,.3); opacity: 0; pointer-events: none; transition: opacity .2s; }
+body.vw-tablet.drawer-open #drawer-back { opacity: 1; pointer-events: auto; }
+body.vw-phone .dash-pair { flex-wrap: wrap; } body.vw-phone .dash-pair .grow { flex: 1 1 calc(100% - 70px); }

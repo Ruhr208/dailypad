@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: blob: https:; style-src 'self' 'unsafe-inline'; script-src 'self'; font-src 'self' data:; connect-src 'self' https: data: blob:; media-src 'self' blob: mediastream:">
+<meta name="robots" content="noindex, nofollow">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Daily Pad">
+<meta name="theme-color" content="#141b3a">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<title>Daily Pad</title>
+<script src="mobile-env.js"></script>
+<script src="mobile-api.js"></script>
+<link rel="stylesheet" href="login.css">
+</head>
+<body>
+<div class="lg">
+  <section class="lg-brand">
+    <div class="lg-logo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4.5" y="3" width="15" height="18" rx="2.2"/><path d="M8.5 3v18"/><path d="M11.5 8h5M11.5 12h5M11.5 16h3"/><circle cx="6.5" cy="7" r=".6" fill="currentColor" stroke="none"/><circle cx="6.5" cy="12" r=".6" fill="currentColor" stroke="none"/><circle cx="6.5" cy="17" r=".6" fill="currentColor" stroke="none"/></svg></div>
+    <h1>Daily Pad</h1>
+    <div class="lg-tag">YOUR WORKDAY, IN ONE LINE</div>
+    <div class="lg-sun"></div>
+    <ul class="lg-points">
+      <li><b>계정별 암호화</b><span>업무·일정·메모·첨부파일을 계정마다 따로, 암호화해서 보관합니다.</span></li>
+      <li><b>이 PC 안에만</b><span>데이터는 프로그램 폴더 안에만 저장되고 외부로 보내지 않습니다.</span></li>
+      <li><b>비밀번호는 본인만</b><span>비밀번호는 어디에도 저장하지 않아 개발자도 열 수 없습니다.</span></li>
+    </ul>
+    <div class="lg-ver" id="ver"></div>
+  </section>
+  <section class="lg-main"><div class="lg-card" id="card"></div></section>
+</div>
+<script src="js/login.js"></script>
+</body>
+</html>
