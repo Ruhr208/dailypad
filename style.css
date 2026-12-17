@@ -1,0 +1,9 @@
+:root{--acc:#ef6a3a;--navy:#141b3a;--muted:#5d6380;--line:#e6e4dd}
+*{box-sizing:border-box}body{margin:0;font-family:'Pretendard','Malgun Gothic','Apple SD Gothic Neo',sans-serif;color:#1c2033;background:#f7f6f2;line-height:1.75;font-size:15.5px}
+header{background:var(--navy);color:#fff;padding:44px 24px 38px}header .in{max-width:860px;margin:0 auto}
+header h1{margin:0;font-size:30px;letter-spacing:-.02em}header p{margin:8px 0 0;color:#b9bfdc}
+nav{max-width:860px;margin:0 auto;padding:14px 24px;display:flex;gap:18px;font-size:14px}nav a{color:var(--navy);text-decoration:none;font-weight:600}nav a:hover{color:var(--acc)}
+main{max-width:860px;margin:0 auto;padding:8px 24px 60px}section{background:#fff;border:1px solid var(--line);border-radius:14px;padding:22px 26px;margin:16px 0}
+h2{font-size:19px;margin:0 0 10px}h3{font-size:16px;margin:18px 0 6px}ul{padding-left:20px}li{margin:4px 0}.muted{color:var(--muted);font-size:14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}.grid div{background:#faf9f6;border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+footer{max-width:860px;margin:0 auto;padding:0 24px 40px;color:var(--muted);font-size:13px}a{color:var(--acc)}
