@@ -9,7 +9,8 @@
   const VERSION = window.DP_VERSION || 'dev';
   const Cap = window.Capacitor;
   const native = !!(Cap && Cap.isNativePlatform && Cap.isNativePlatform());
-  const WEB = !native && !!window.DP_WEB;   // v3.3.3 아이폰·아이패드 웹 앱 (Safari)
+  const WEB = !native && !!(window.DP_WEB || window.DP_WEB_CAPABLE);   // v3.3.3 아이폰·아이패드 웹 앱 (Safari)
+  window.DP_WEB = WEB;   // 화면 코드가 보는 값 (안드로이드 앱에서는 false)
   // 번들러 없이 네이티브 플러그인 연결 (capacitor.js의 registerPlugin 사용)
   const reg = (n) => (native && Cap.registerPlugin ? ((Cap.Plugins && Cap.Plugins[n]) || Cap.registerPlugin(n)) : undefined);
   const P = native ? { Filesystem: reg('Filesystem'), App: reg('App'), Browser: reg('Browser'), Share: reg('Share'), CapacitorHttp: reg('CapacitorHttp') } : {};
@@ -203,7 +204,7 @@
 
   /* ── v3.3.0 로그인 창 구글 로그인: 연동설정 공통 보관 + 드라이브 보조 키 ── */
   const APPCFG = 'gconfig-app.json';
-  const readAppCfg = async () => { try { const t = await store.read(APPCFG); if (!t) return null; const j = JSON.parse(dec.decode(await openWith(await devKey(), t, 'appcfg'))); return j && ((j.android && j.android.clientId) || (j.web && j.web.clientId)) ? j : null; } catch (e) { return null; } };
+  const readAppCfg = async () => { try { const t = await store.read(APPCFG); if (!t) return null; const j = JSON.parse(dec.decode(await openWith(await devKey(), t, 'appcfg'))); return j && ((j.android && j.android.clientId) || (j.web && j.web.clientId) || (j.update && j.update.folderId)) ? j : null; } catch (e) { return null; } };
   const writeAppCfg = async (cfg) => { try { await store.write(APPCFG, await sealWith(await devKey(), enc.encode(JSON.stringify(cfg)), 'appcfg')); } catch (e) { /* ignore */ } };
   async function syncAppCfg() { const v = await readJSON('gconfig', null); if (!v || !((v.android && v.android.clientId) || (v.web && v.web.clientId))) return; const a = await readAppCfg(); const k = (o) => JSON.stringify({ d: o.desktop || null, a: o.android || null, w: o.web || null, u: o.update || null }); if (!a || k(a) !== k(v)) await writeAppCfg(v); }
   const UNLOCK_NAME = (uid) => `dailypad-unlock-${uid}.key`;
@@ -228,7 +229,7 @@
     try { const a = await readAcc(); const u = a.users.find(x => x.uid === (session && session.uid)); if (u && u.glink) { delete u.glink; await writeAcc(a); } } catch (e) { /* */ }
     await store.del(upath('google')); return true;
   };
-  auth.googleInfo = async () => { const a = await readAcc(); return { config: !!(await readAppCfg()), linked: a.users.filter(u => u.glink && u.glink.box).length }; };
+  auth.googleInfo = async () => { const a = await readAcc(); const c = await readAppCfg(); return { config: !!(c && (WEB ? c.web && c.web.clientId : c.android && c.android.clientId)), linked: a.users.filter(u => u.glink && u.glink.box).length }; };
   async function finishGoogleLogin(cfg, r, reset) {
     const a = await readAcc(); const linked = a.users.filter(u => u.glink && u.glink.box);
     const u = linked.find(x => r.profile.sub && x.glink.sub === r.profile.sub) || linked.find(x => !x.glink.sub && x.glink.email === r.profile.email);
@@ -319,7 +320,7 @@
   const UPD = { staged: null, cbs: [], progress(pct, phase) { this.cbs.forEach(f => { try { f({ pct, phase }); } catch (e) { /* */ } }); } };
   const UPD_PUB = 'MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE7Q1l1bL/IUywwfxteY2cuvSA0pFR5FiSAIkRiTfP+5et8zXSBibTAWLTS+EBi6ml+H0Rs40KHIbj6cwrsz+CxA==';
   const cmpVer = (a, b) => { const pa = String(a).split('.').map(Number), pb = String(b).split('.').map(Number); for (let i = 0; i < 3; i++) { const d = (pa[i] || 0) - (pb[i] || 0); if (d) return d > 0 ? 1 : -1; } return 0; };
-  const updCfg = async () => { try { const c = await readJSON('gconfig', null); return c && c.update && c.update.folderId && c.update.apiKey ? c.update : null; } catch (e) { return null; } };
+  const updCfg = async () => { try { const c = await readJSON('gconfig', null); if (c && c.update && c.update.folderId && c.update.apiKey) return c.update; } catch (e) { /* 로그인 전 */ } try { const a = await readAppCfg(); if (a && a.update && a.update.folderId && a.update.apiKey) return a.update; } catch (e) { /* */ } return null; };
   const hex = (buf) => [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('');
   const MAGIC_U = 'DPPATCH1\n';
   const parseHead = (u8) => {
@@ -338,21 +339,28 @@
   const checkHd = async (hd) => {
     if (hd.platform !== 'mobile') throw new Error('휴대폰용 업데이트 파일이 아닙니다.');
     if (cmpVer(hd.version, VERSION) <= 0) return { same: true };
+    if (WEB) return {};   // 웹 앱은 앱 부품(네이티브)이 없어 화면 묶음만 바꾸면 됨
     let build = 0; try { build = +(await reg('App').getInfo()).build || 0; } catch (e) { build = 999999; }
     if (hd.nativeMin && build && build < hd.nativeMin) return { needApk: true, reason: '이 업데이트는 새 앱 설치가 필요합니다. 새 APK를 받아 설치해 주세요.' };
     return {};
   };
+  const webBase = () => new URL('.', location.href).href;
+  const mimeOf = (rel) => ({ html: 'text/html; charset=utf-8', js: 'text/javascript; charset=utf-8', css: 'text/css; charset=utf-8', json: 'application/json', webmanifest: 'application/manifest+json', png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', svg: 'image/svg+xml', woff2: 'font/woff2', ico: 'image/x-icon', txt: 'text/plain; charset=utf-8' })[String(rel).split('.').pop().toLowerCase()] || 'application/octet-stream';
+  // 웹 앱: 받아 둔 묶음을 쓰도록 전환 / 기본(GitHub) 파일로 되돌리기
+  const webActivate = async (version) => { const m = await caches.open('dp-meta'); if (version) await m.put('active', new Response(JSON.stringify({ version, at: Date.now() }), { headers: { 'Content-Type': 'application/json' } })); else await m.delete('active'); for (const k of await caches.keys()) if (/^dp-bundle-/.test(k) && k !== 'dp-bundle-' + version) await caches.delete(k); };
   const stageBundle = async (u8) => {
     const h = parseHead(u8); const hd = await verifyHead(h); const body = u8.subarray(h.bodyOffset);
     if (body.length !== hd.payload.size || hex(await crypto.subtle.digest('SHA-256', body)) !== hd.payload.sha256) throw new Error('업데이트 파일이 손상되었습니다. 다시 받아 주세요.');
     const chk = await checkHd(hd); if (chk.same) throw new Error(`이미 v${VERSION}을(를) 쓰고 있습니다.`); if (chk.needApk) throw Object.assign(new Error(chk.reason), { needApk: true });
     UPD.progress(0.5, 'unpack');
+    let webCache = null; if (WEB) { if (!('caches' in window) || !navigator.serviceWorker) throw new Error('이 브라우저에서는 웹 앱 업데이트를 받을 수 없습니다. Safari 최신 버전에서 열어 주세요.'); await caches.delete('dp-bundle-' + hd.version); webCache = await caches.open('dp-bundle-' + hd.version); }
     const zip = window.fflate.unzipSync(body); const list = JSON.parse(dec.decode(zip['__files.json']));
     const names = Object.keys(list); let i = 0;
     for (const rel of names) {
       const data = zip[rel]; if (!data) throw new Error('업데이트 파일에 빠진 내용이 있습니다: ' + rel);
       if (hex(await crypto.subtle.digest('SHA-256', data)) !== list[rel][0]) throw new Error('업데이트 내용 검사에 실패했습니다: ' + rel);
       if (native && FS) await FS.writeFile({ path: `bundles/${hd.version}/${rel}`, data: b64(data), directory: 'DATA', recursive: true });
+      else if (WEB && webCache) await webCache.put(new URL(rel, webBase()).href, new Response(data, { headers: { 'Content-Type': mimeOf(rel) } }));
       if (++i % 20 === 0) UPD.progress(0.5 + 0.48 * i / names.length, 'unpack');
     }
     UPD.staged = { version: hd.version, notes: hd.notes }; UPD.progress(1, 'done');
@@ -401,7 +409,7 @@
     googleConfigImport: async (cfg) => { try { if (WEB ? !(cfg && cfg.web && cfg.web.clientId) : !(cfg && cfg.android && cfg.android.clientId)) throw new Error(WEB ? '이 설정 파일에는 웹 앱용 클라이언트 ID가 없습니다. 웹 클라이언트가 들어 있는 연동설정 파일을 받아 주세요.' : '이 설정 파일에는 안드로이드 클라이언트 ID가 없습니다. 안드로이드 ID가 들어 있는 연동설정 파일을 받아 주세요.'); const rec = { ...cfg, importedAt: new Date().toISOString() }; await writeJSON('gconfig', rec); await writeAppCfg(rec); return { ok: true }; } catch (e) { return err(e); } },
     googleConfigClear: async () => { await store.del(upath('gconfig')); await store.del(APPCFG); return { ok: true }; },
     // v3.2.0 자동 업데이트: 화면 묶음(www)을 받아 앱 저장소에 풀고, 앱이 그 묶음을 쓰도록 전환 (다시 설치 불필요)
-    updateInfo: async () => { if (WEB) return { ok: true, version: VERSION, mobile: true, web: true, canApply: false, staged: null, hasConfig: false }; let build = 0; try { const i = await reg('App').getInfo(); build = +i.build || 0; } catch (e) { /* 웹 */ } return { ok: true, version: VERSION, native: build, mobile: true, canApply: native, staged: UPD.staged, hasConfig: !!(await updCfg()) }; },
+    updateInfo: async () => { if (WEB) return { ok: true, version: VERSION, mobile: true, web: true, canApply: !!(navigator.serviceWorker && 'caches' in window), staged: UPD.staged, hasConfig: !!(await updCfg()) }; let build = 0; try { const i = await reg('App').getInfo(); build = +i.build || 0; } catch (e) { /* 웹 */ } return { ok: true, version: VERSION, native: build, mobile: true, canApply: native, staged: UPD.staged, hasConfig: !!(await updCfg()) }; },
     updateCheck: async () => { try {
       const u = await updCfg(); if (!u) return { ok: false, noConfig: true, error: '연동설정 파일에 업데이트 폴더 정보가 없습니다. 업데이트 폴더가 들어 있는 연동설정 파일을 불러와 주세요.' };
       const q = encodeURIComponent(`'${u.folderId}' in parents and trashed=false`);
@@ -424,6 +432,7 @@
     updateOpenFile: async () => { try { const fs2 = await pickFiles('.dppatch', false); if (!fs2[0]) return { ok: false, canceled: true }; return await stageBundle(unb64(fs2[0].base64)); } catch (e) { return err(e); } },
     updateApply: async () => { try {
       if (!UPD.staged) throw new Error('적용할 업데이트가 없습니다.');
+      if (WEB) { await webActivate(UPD.staged.version); setTimeout(() => location.reload(), 400); return { ok: true, web: true }; }
       if (!native || !FS) return { ok: true, dry: true };
       const { uri } = await FS.getUri({ path: `bundles/${UPD.staged.version}`, directory: 'DATA' });
       const wv = reg('WebView'); await wv.setServerBasePath({ path: uri.replace(/^file:\/\//, '') }); await wv.persistServerBasePath();
@@ -431,6 +440,9 @@
     } catch (e) { return err(e); } },
     onUpdateProgress: (cb) => { UPD.cbs.push(cb); return () => { UPD.cbs = UPD.cbs.filter(x => x !== cb); }; },
     googleResume,
+    // v3.3.4 PC QR에 담긴 업데이트 폴더 정보 저장 (QR로만 연결한 기기도 자동 업데이트)
+    setUpdateConfig: async (u) => { try { if (!u || !u.f || !u.k) return { ok: false }; const ac = (await readAppCfg()) || {}; await writeAppCfg({ ...ac, update: { folderId: String(u.f), apiKey: String(u.k) } }); return { ok: true }; } catch (e) { return err(e); } },
+    webReset: async () => { if (!WEB) return { ok: false }; try { await webActivate(null); } catch (e) { /* */ } location.reload(); return { ok: true }; },
     scanQR: async () => { if (WEB) return scanWeb(); const sc = reg('CapacitorBarcodeScanner'); if (!sc) return err('QR 촬영은 설치된 모바일 앱에서만 됩니다.'); try { const r = await sc.scanBarcode({ hint: 0, scanInstructions: 'PC 화면의 QR 코드를 비춰 주세요', scanButton: false, scanText: ' ', cameraDirection: 1, scanOrientation: 3 }); return r && r.ScanResult ? { ok: true, text: r.ScanResult } : err('QR을 읽지 못했습니다.'); } catch (e) { return err(/cancel/i.test(String(e && e.message)) ? '촬영을 취소했습니다.' : e); } },
     googleLogin, googleLogout: googleUnlink, googleUnlockEnsure: async () => { try { return await ensureUnlock(); } catch (e) { return err(e); } },
     googleCalendar: async ({ timeMin, timeMax }) => { const g0 = await readJSON('google', null); if (g0 && g0.scopes && !g0.scopes.includes('calendar')) return { ok: false, needScope: 'calendar', error: '구글 캘린더 읽기 권한이 아직 없습니다. [캘린더 권한 허용]을 눌러 주세요.' }; try { const u = 'https://www.googleapis.com/calendar/v3/calendars/primary/events?' + form({ timeMin, timeMax, singleEvents: 'true', orderBy: 'startTime', maxResults: '2500' }); const j = await (await gfetch(u)).json(); return { ok: true, items: (j.items || []).map(it => ({ id: it.id, title: it.summary || '(제목 없음)', detail: it.description || '', start: (it.start.date || it.start.dateTime || '').slice(0, 10), end: it.end.date ? new Date(new Date(it.end.date).getTime() - 86400000).toISOString().slice(0, 10) : (it.end.dateTime || '').slice(0, 10) })) }; } catch (e) { return err(e); } },
@@ -474,10 +486,15 @@
       const pts = document.querySelector('.lg-points');
       const card = document.getElementById('card');
       if (card) new MutationObserver(() => { const w = document.createTreeWalker(card, NodeFilter.SHOW_TEXT); let n; while ((n = w.nextNode())) if (/이 PC/.test(n.nodeValue)) n.nodeValue = n.nodeValue.replace(/이 PC/g, WEB ? '이 기기' : '이 휴대폰'); }).observe(card, { childList: true, subtree: true });
-      const ver = document.getElementById('ver'); if (ver && WEB) new MutationObserver(() => { if (/포터블/.test(ver.textContent)) ver.textContent = ver.textContent.replace('포터블', '아이폰·아이패드 웹 앱'); }).observe(ver, { childList: true, characterData: true, subtree: true });
+      const ver = document.getElementById('ver'); if (ver && WEB) { const fix = () => { if (/포터블/.test(ver.textContent)) ver.textContent = ver.textContent.replace('포터블', '아이폰·아이패드 웹 앱'); }; fix(); new MutationObserver(fix).observe(ver, { childList: true, characterData: true, subtree: true }); }
       if (pts && WEB) { pts.innerHTML = '<li><b>이 기기 안에 암호화</b><span>업무·일정·메모를 이 기기의 Safari 저장 공간에 암호화해서 보관합니다.</span></li><li><b>PC와 동기화</b><span>로그인 후 [환경설정 › PC와 연결 (QR)]로 PC 화면의 QR을 찍으면 PC 데이터를 받아옵니다. 공유 버튼 › [홈 화면에 추가]로 앱처럼 쓸 수 있어요.</span></li>'; return; }
       if (pts) pts.innerHTML = '<li><b>휴대폰 안에 암호화</b><span>업무·일정·메모를 이 휴대폰의 앱 전용 공간에 암호화해서 보관합니다.</span></li><li><b>PC와 동기화</b><span>로그인 후 [환경설정 › PC ↔ 모바일 동기화]를 켜면 PC 데이터를 받아옵니다. PC와 같은 아이디·비밀번호로 만들면 편해요.</span></li>';
     });
+  }
+  if (WEB && navigator.serviceWorker) {
+    navigator.serviceWorker.register('sw.js').catch(() => { /* 지원 안 함 */ });
+    // GitHub의 기본 파일이 받아 둔 묶음보다 새 버전이면 기본 파일로 돌아감 (개발자가 GitHub에 직접 새 버전을 올린 경우)
+    setTimeout(async () => { try { const t = await (await fetch('mobile-env.js?sw-bypass=1', { cache: 'no-store' })).text(); const base = (t.match(/DP_VERSION="([^"]+)"/) || [])[1]; if (base && cmpVer(base, VERSION) > 0) { const m = await (await caches.open('dp-meta')).match('active'); if (m) { await webActivate(null); location.reload(); } } } catch (e) { /* 오프라인 */ } }, 3000);
   }
   if (WEB) document.addEventListener('visibilitychange', () => document.dispatchEvent(new Event(document.hidden ? 'dp-pause' : 'dp-resume')));
   if (P.App) {
